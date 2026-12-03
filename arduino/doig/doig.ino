@@ -53,6 +53,7 @@ void setup() {
   dyn_start = tempo_start = millis();
   
   randomSeed(analogRead(A15));
+  transmit("G0");
 }
 
 void loop() {
@@ -66,6 +67,7 @@ void transmit(String val) {
   uint8_t error = Wire.endTransmission(true);
   Serial.print("error in endTransmission:");
   Serial.println(error);
+  ping_clock = millis();
 }
 
 void checkInputs() {
