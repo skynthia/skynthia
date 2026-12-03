@@ -15,7 +15,7 @@ int touch_calibration[3] = {0, 0, 0};
 
 // hall effect
 int right_tentacle_short[2] = {22, 23};
-int rts_val = 0;
+int rts_val[2] = {0, 0};
 int right_tentacle_long[2] = {24, 25};
 int rtl_val = 0;
 int left_tentacle = 26;
@@ -113,29 +113,25 @@ void checkEyes() {
 
 void checkTentacles() {
   // right tentacle
-  int rts_new = 0;
+  int rts_new[2] = {0, 0};
   int rtl_new = 0;
   for (int i = 0; i < 2; i++) {
-    int rts = !digitalRead(right_tentacle_short[i]);
+    rts_new=[i] = !digitalRead(right_tentacle_short[i]);
     //Serial.println(rts);
     int rtl = !digitalRead(right_tentacle_long[i]);
-    rts_new = rts_new | (rts << i);
     rtl_new = rtl_new | (rtl << i);
-  }
-  if (rts_val != rts_new) {
-    rts_val = rts_new;
-    Serial.print("New RTS val: ");
-    Serial.println(rts_val);
-    sendHaptics(100 + (100*rts_val));
-    // until I figure out wtf is wrong with the photoresistors (if ever)
-    if (rts_val == 1) {
-      Serial.println("Next track");
-      sample_num = 0;
-      transmit("PNT");
-    }
-    else if (rts_val == 2) {
-      Serial.println("Play/stop clip");
-      transmit("PCA");
+    
+    if (rts_val[i] != rts_new[i] && rts_val[i]) {
+      rts_val[i] = rts_new[i];
+      if (i == 0) {
+        Serial.println("Next track");
+        sample_num = 0;
+        transmit("PNT");
+      }
+      else {
+        Serial.println("Play/stop clip");
+        transmit("PCA");
+      }
     }
   }
   if (rtl_val != rtl_new) {

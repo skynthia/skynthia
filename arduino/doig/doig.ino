@@ -1,6 +1,8 @@
 #include "Util.h"
+#include <Wire.h>
 
 #define NUM_INPUTS 3
+#define DOIG_I2C_ADDR 0x69
 
 // inputs
 int fisting = 0;
@@ -33,12 +35,12 @@ int input_counts[NUM_INPUTS] = {0, 0, 0};
 char input_names[5] = {'B', 'H', 'V', 'D', 'T'};
 String friendly_input_names[5] = {"vibe", "hits", "voice", "dynamism", "tempo"};
 
-unsigned long ping_clock;
-
 void setup() {
   Serial.begin(9600);
   Serial1.begin(9600);
   Serial.println("Booting Doig...");
+  
+  Wire.begin();
 
   for (int i = 0; i < NUM_INPUTS; i++) {
     int *input_pins = inputs[i];
@@ -48,27 +50,22 @@ void setup() {
   }
   
   setupHaptics();
-  dyn_start = tempo_start = ping_clock = millis();
+  dyn_start = tempo_start = millis();
   
   randomSeed(analogRead(A15));
 }
 
 void loop() {
-  checkPing();
   checkInputs();
   doHaptics();
 }
 
 void transmit(String val) {
-  Serial1.println(val);
-  ping_clock = millis();
-}
-
-void checkPing() {
-  // ping every 10 seconds, if we haven't sent another message
-  if (millis() - ping_clock >= 10000) {
-    transmit("G0");
-  }
+  Wire.beginTransmission(DOIG_I2C_ADDR);
+  Wire.println(val);
+  uint8_t error = Wire.endTransmission(true);
+  Serial.print("error in endTransmission:");
+  Serial.println(error);
 }
 
 void checkInputs() {
@@ -152,7 +149,6 @@ void sendToServer(int which, int val) {
   Serial1.write(input_name);
   Serial1.write(val + 65); // val max is 15
   Serial1.write('\n');
-  ping_clock = millis();
 }
 
 void checkDyn() {
@@ -216,5 +212,4 @@ void sendTempoToServer(float tempo) {
   Serial1.write('T');
   Serial1.print(String(tempo_int));
   Serial1.write('\n');
-  ping_clock = millis();
 }
