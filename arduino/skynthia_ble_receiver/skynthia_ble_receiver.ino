@@ -38,13 +38,9 @@ static void dataCallback(BLERemoteCharacteristic *pBLERemoteCharacteristic, uint
   // Find which server this notification came from
   for (int i = 0; i < MAX_SERVERS; i++) {
     if (servers[i].connected && servers[i].data_characteristic == pBLERemoteCharacteristic) {
-      Serial.print("Notify from server ");
+      Serial.print("ESP32H2: Notify from server ");
       Serial.print(servers[i].name);
-      Serial.print(" - Characteristic: ");
-      Serial.print(pBLERemoteCharacteristic->getUUID().toString().c_str());
-      Serial.print(" | Length: ");
-      Serial.print(length);
-      Serial.print(" | Data: ");
+      Serial.print(" : ");
       Serial.write(pData, length);
       Serial.println();
       break;
@@ -227,7 +223,7 @@ void setup() {
   }
 
   // Initialize BLE
-  BLEDevice::init("ESP32_MultiClient");
+  BLEDevice::init("SKYNTHIA_BLE");
 
   // Set up BLE scanner
   BLEScan *pBLEScan = BLEDevice::getScan();
@@ -241,33 +237,35 @@ void setup() {
 }
 
 void loop() {
-  // Process any pending connections
-  for (int i = 0; i < MAX_SERVERS; i++) {
-    if (servers[i].doConnect) {
-      if (connectToServer(i)) {
-        Serial.println("Connection successful");
-      } else {
-        Serial.println("Connection failed");
-        // Clear this slot so we can try another server
-        delete servers[i].pDevice;
-        servers[i].pDevice = nullptr;
+  if (connectedServers < MAX_SERVERS) {
+    // Process any pending connections
+    for (int i = 0; i < MAX_SERVERS; i++) {
+      if (servers[i].doConnect) {
+        if (connectToServer(i)) {
+          Serial.println("Connection successful");
+        } else {
+          Serial.println("Connection failed");
+          // Clear this slot so we can try another server
+          delete servers[i].pDevice;
+          servers[i].pDevice = nullptr;
+        }
+        servers[i].doConnect = false;
       }
-      servers[i].doConnect = false;
     }
-  }
 
-  // If we're connected to servers, send data to each one
-  if (connectedServers == 0) {
-    Serial.println("No servers connected");
-  }
+    // If we're connected to servers, send data to each one
+    if (connectedServers == 0) {
+      Serial.println("No servers connected");
+    }
 
-  // Resume scanning if we have room for more connections
-  if (doScan && connectedServers < MAX_SERVERS) {
-    Serial.println("Resuming scan for more servers...");
-    BLEDevice::getScan()->start(5, false);
-    doScan = false;
-    delay(5000);  // Wait for scan to complete
-  }
+    // Resume scanning if we have room for more connections
+    if (doScan && connectedServers < MAX_SERVERS) {
+      Serial.println("Resuming scan for more servers...");
+      BLEDevice::getScan()->start(5, false);
+      doScan = false;
+      delay(5000);  // Wait for scan to complete
+    }
 
-  delay(2000);  // Delay between loop iterations
+    delay(2000);  // Delay between loop iterations
+  }
 }

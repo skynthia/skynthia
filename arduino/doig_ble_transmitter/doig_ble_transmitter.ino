@@ -41,25 +41,19 @@ void setup() {
 }
 
 void loop() {
-  sprintf(msg, "DV%c", (char) (j + 65));
-  data_characteristic->setValue(msg);
-  data_characteristic->notify();
-  Serial.print("Notified, value is ");
-  Serial.println(msg);
   if (millis() - ping_clock > 10000) {
     ping_characteristic->notify();
+    ping_clock = millis();
   }
-  delay(2000);
 }
 
 // Receive from server
 void onReceive(int len) {
   memset(msg, 0, 64);
-  Serial.printf("onReceive[%d]: ", len);
   while (Wire.available()) {
     Wire.readBytes(msg, len);
     data_characteristic->setValue(msg);
     data_characteristic->notify();
-    Serial.printf("Received %s\n", msg);
+    Serial.printf("ESP32 Received %s\n", msg);
   }
 }

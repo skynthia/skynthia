@@ -45,6 +45,9 @@ void setup() {
   Serial1.begin(9600);
   Serial.println("Booting Samplerella...");
   
+  randomSeed(analogRead(A6));
+  motorSetup();
+  
   pinMode(right_tentacle_short[0], INPUT);
   pinMode(right_tentacle_short[1], INPUT);
   pinMode(right_tentacle_long[0], INPUT);
@@ -66,6 +69,7 @@ void setup() {
 
 void loop() {
   //checkEyes();
+  motorLoop();
   checkTentacles();
   checkTouch();
   checkHaptics();
@@ -101,8 +105,8 @@ void checkEyes() {
         }
         else {
           Serial.print("Play/stop clip ");
-          Serial.println(rts_val);
-          transmit((String) "PC" + (char) (rts_val + 65));
+          Serial.println(rts_val[0]);
+          transmit((String) "PC" + (char) (rts_val[0] + 65));
           delay(100);
         }
       }
@@ -116,7 +120,7 @@ void checkTentacles() {
   int rts_new[2] = {0, 0};
   int rtl_new = 0;
   for (int i = 0; i < 2; i++) {
-    rts_new=[i] = !digitalRead(right_tentacle_short[i]);
+    rts_new[i] = !digitalRead(right_tentacle_short[i]);
     //Serial.println(rts);
     int rtl = !digitalRead(right_tentacle_long[i]);
     rtl_new = rtl_new | (rtl << i);
