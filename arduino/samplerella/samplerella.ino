@@ -36,6 +36,8 @@ long lt_active = -1;
 
 long ping_clock;
 long reset_clock = -1;
+long next_track_clock = -1;
+long clip_clock = -1;
 
 long haptics_clock;
 int haptics_dur;
@@ -68,8 +70,8 @@ void setup() {
 }
 
 void loop() {
-  //checkEyes();
   motorLoop();
+  checkEyes();
   checkTentacles();
   checkTouch();
   checkHaptics();
