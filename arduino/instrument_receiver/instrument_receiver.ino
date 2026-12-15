@@ -1,9 +1,7 @@
-#include <SoftwareSerial.h>
 #include <FastLED.h>
 #define PIN       2
 #define NUM_LEDS  6
 
-SoftwareSerial HC12(10, 11); // HC-12 TX Pin, HC-12 RX Pin
 CRGB leds[NUM_LEDS];
 
 byte read_byte;
@@ -15,10 +13,9 @@ unsigned long led_clock;
 
 void setup() {
   Serial.begin(9600);
-  HC12.begin(9600);
   
   FastLED.addLeds<WS2812, PIN, GRB>(leds, NUM_LEDS).setRgbw(RgbwDefault());
-  FastLED.setBrightness(64);
+  FastLED.setBrightness(1);
   led_clock = millis();
   
   leds[3] = CRGB(255, 0,0);
@@ -32,17 +29,28 @@ void loop() {
     updateLEDs();
     led_clock = millis();
   }
-  //
-  //delay(10);
 }
 
 void checkSerialInput() {
-  while (HC12.available()) {
-    read_byte = HC12.read();
-    //Serial.write(read_byte);
-    if (read_byte == '\n') {
+  while (Serial.available()) {
+    char c = (char)Serial.read();
+    read_buffer += c;
+    
+    if (c == '\n') {
+      if (read_buffer.startsWith("connected")) {
+        leds[3] = CRGB(255, 255, 255);
+        leds[4] = CRGB(255, 255, 255);
+        leds[5] = CRGB(255, 255, 255);
+      }
+
       if (read_buffer[0] == 'G') {
-        int idx = read_buffer[1] - 48;
+        int idx;
+        if (read_buffer[1] == 'D') {
+          idx = 0;
+        }
+        else if (read_buffer[1] == 'P') {
+          idx = 1;
+        }
         pinged[idx] = 255;
         //Serial.println((String) "Pinged by " + read_buffer[1]);
       }
@@ -56,20 +64,6 @@ void checkSerialInput() {
         }
       }
       read_buffer = "";
-    }
-    else {
-      read_buffer += (char) read_byte;
-    }
-  }
-
-  while (Serial.available()) {
-    char c = (char)Serial.read();
-    read_from_node += c;
-    if (read_from_node == "connected") {
-      leds[3] = CRGB(255, 255, 255);
-      leds[4] = CRGB(255, 255, 255);
-      leds[5] = CRGB(255, 255, 255);
-      read_from_node = "";
     }
   }
 }

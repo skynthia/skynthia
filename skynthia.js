@@ -6,6 +6,19 @@ const sampler = require("./sampler");
 const melody = require("./melody");
 const util = require("./util");
 const trackconfig = require("./trackconfig.json");
+const dgram = require("dgram");
+const server = dgram.createSocket("udp4");
+
+server.on("message", (msg, rinfo) => {
+  dataIn(msg.toLocaleString());
+});
+
+server.on("listening", () => {
+  const address = server.address();
+  console.log(`server listening on ${address.address}:${address.port}`)
+});
+
+server.bind(6969);
 
 let clock = 0;
 let track = -1;
@@ -53,7 +66,16 @@ SerialPort.list().then(function(ports){
 });
 
 function arduinoIn(value) {
+  console.log(value);
+}
+
+function dataIn(value) {
   switch (value[0]) {
+    case "G":
+      if (sp_connected) {
+        serialport.write(value + '\n');
+      }
+      break;
     case "D":
       util.log("Received message from Doig: " + value);
       if (value[1] === "T") {
