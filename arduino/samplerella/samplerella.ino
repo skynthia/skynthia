@@ -5,6 +5,8 @@
 #define _BV(bit) (1 << (bit))
 #endif
 
+#define I2C_ADDR 0x69
+
 Adafruit_MPR121 mpr = Adafruit_MPR121();
 
 uint16_t lasttouched = 0;
@@ -15,7 +17,7 @@ int touch_calibration[3] = {0, 0, 0};
 
 // hall effect
 int right_tentacle_short[2] = {22, 23};
-int rts_val[2] = {0, 0};
+int rts_val = 0;
 int right_tentacle_long[2] = {24, 25};
 int rtl_val = 0;
 int left_tentacle = 26;
@@ -29,12 +31,12 @@ int motor = 50;
 // photoresistors
 int eyes[2] = {A8, A9};
 int eye_calibration[2] = {0, 0};
+bool sent_eye_msg = false;
 
 // timing
 long eye_active[2] = {-1, -1};
 long lt_active = -1;
 
-long ping_clock;
 long reset_clock = -1;
 long next_track_clock = -1;
 long clip_clock = -1;
@@ -46,6 +48,8 @@ void setup() {
   Serial.begin(9600);
   Serial1.begin(9600);
   Serial.println("Booting Samplerella...");
+  
+  Wire.begin();
   
   randomSeed(analogRead(A6));
   motorSetup();
@@ -75,7 +79,6 @@ void loop() {
   checkTentacles();
   checkTouch();
   checkHaptics();
-  checkPing();
   delay(10);
 }
 
@@ -86,60 +89,66 @@ void checkEyes() {
     int eye_val = analogRead(eyes[i]);
     //Serial.println(eye_val);
     delay(100);
-    if ((eye_val - eye_calibration[i]) >= 200 && eye_active[i] == -1) {
-      // do a buzz here so I can tell if this is happening
-      sendHaptics(250 + (250*i));
+    if (eye_val >= 900 && eye_active[i] == -1 && !sent_eye_msg) {
+      eye_active[i] = millis();
+
+      // start buzzing for 10S (realistically, until we stop)
+      sendHaptics(10000);
       
       // does Samp need eyelids???
       Serial.print("Activate eye ");
       Serial.println(i);
-      eye_active[i] = millis();
     }
-    else if ((eye_val - eye_calibration[i]) < 100 && eye_active[i] > -1) {
-      Serial.print("Deactivate eye ");
-      Serial.println(i);
-      if (millis() - eye_active[i] > 1000) {
-        sendHaptics(250 + (250*i));
-        if (i == 0) {
-          Serial.println("Next track");
-          sample_num = 0;
-          transmit("PNT");
-        }
-        else {
-          Serial.print("Play/stop clip ");
-          Serial.println(rts_val[0]);
-          transmit((String) "PC" + (char) (rts_val[0] + 65));
-          delay(100);
-        }
-      }
+    else if (sent_eye_msg && millis() - eye_active[i] > 30000) {
+      Serial.println("ready to send another eye message");
+      sent_eye_msg = false;
       eye_active[i] = -1;
     }
-  }
-}
-
-void checkTentacles() {
-  // right tentacle
-  int rts_new[2] = {0, 0};
-  int rtl_new = 0;
-  for (int i = 0; i < 2; i++) {
-    rts_new[i] = !digitalRead(right_tentacle_short[i]);
-    //Serial.println(rts);
-    int rtl = !digitalRead(right_tentacle_long[i]);
-    rtl_new = rtl_new | (rtl << i);
-    
-    if (rts_val[i] != rts_new[i] && rts_val[i]) {
-      rts_val[i] = rts_new[i];
+    else if (!sent_eye_msg && eye_active[i] != -1 && (eye_val - eye_calibration[i]) < 100) {
+      Serial.println("Deactivate eye");
+      hardStopHaptics();
+      eye_active[i] = -1;
+    }
+    else if (!sent_eye_msg && eye_active[i] != -1 && millis() - eye_active[i] >= 1500) {
       if (i == 0) {
         Serial.println("Next track");
         sample_num = 0;
         transmit("PNT");
       }
       else {
-        Serial.println("Play/stop clip");
-        transmit("PCA");
+        Serial.print("Play/stop clip ");
+        Serial.println(rts_val);
+        transmit((String) "PC" + (char) (rts_val + 65));
       }
+      hardStopHaptics();
+      sent_eye_msg = true;
+      eye_active[i] = millis();
+      delay(250);
+      sendHaptics(250);
     }
   }
+}
+
+void checkTentacles() {
+  // right tentacle
+  int rts_new = 0;
+  int rtl_new = 0;
+  for (int i = 0; i < 2; i++) {
+    int rts = !digitalRead(right_tentacle_short[i]);
+    rts_new = rts_new | (rts << 1);
+    int rtl = !digitalRead(right_tentacle_long[i]);
+    rtl_new = rtl_new | (rtl << i);
+    
+  }
+
+  // RTS: which clip to play next
+  if (rts_val != rts_new) {
+    rts_val = rts_new;
+    Serial.print("Ready to play clip ");
+    Serial.println(rts_val);
+  }
+
+  // RTL: select vocal effects
   if (rtl_val != rtl_new) {
     rtl_val = rtl_new;
     Serial.print("Change vocal effects: ");
@@ -265,17 +274,14 @@ void calibrate() {
     Serial.println("TOO MUCH LIGHT");
     return;
   }
-  
-  //digitalWrite(motor, HIGH);
 }
 
 void transmit(String val) {
-  Serial1.println(val);
-  ping_clock = millis();
-}
-
-void checkPing() {
-  if (millis() - ping_clock > 60000) {
-    transmit("G1");
+  Wire.beginTransmission(I2C_ADDR);
+  Wire.println(val);
+  uint8_t error = Wire.endTransmission(true);
+  if (error) {
+    Serial.print("error in endTransmission: ");
+    Serial.println(error);
   }
 }
