@@ -20,6 +20,7 @@
   {
     "title": "Buy My Course",
     "swung": false,
-    "tempo": 90
+    "tempo": 90,
+    "num_samples": 0
   }
 ]
