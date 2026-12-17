@@ -110,6 +110,7 @@ function dataIn(value) {
 }
 
 function nextTrack() {
+  lt = trackconfig[track];
   track = (track + 1) % trackconfig.length;
   // eventually allow to go off the edge, but not yet
   if (track < trackconfig.length) {
@@ -126,7 +127,10 @@ function nextTrack() {
     }
 
     if (track > 0) {
-      samples_to_date += nt.num_samples;
+      samples_to_date += lt.num_samples;
+    }
+    else {
+      samples_to_date = 0;
     }
   }
   else {
