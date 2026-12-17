@@ -1,5 +1,11 @@
 [
   {
+    "title": "Christmas",
+    "swung": true,
+    "tempo": 110,
+    "num_samples": 2
+  },
+  {
     "title": "Testimony",
     "swung": true,
     "tempo": 104,
