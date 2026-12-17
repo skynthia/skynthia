@@ -16,9 +16,9 @@ bool pause_drums = false;
 int touch_calibration[3] = {0, 0, 0};
 
 // hall effect
-int right_tentacle_short[2] = {22, 23};
+int right_tentacle_short[2] = {23, 22};
 int rts_val = 0;
-int right_tentacle_long[2] = {24, 25};
+int right_tentacle_long[2] = {25, 24};
 int rtl_val = 0;
 int left_tentacle = 26;
 int lt_val = 0;
@@ -70,7 +70,6 @@ void setup() {
   calibrate();
 
   Serial.println("Finished booting Samplerella.");
-  transmit("G1");
 }
 
 void loop() {
@@ -135,7 +134,7 @@ void checkTentacles() {
   int rtl_new = 0;
   for (int i = 0; i < 2; i++) {
     int rts = !digitalRead(right_tentacle_short[i]);
-    rts_new = rts_new | (rts << 1);
+    rts_new = rts_new | (rts << i);
     int rtl = !digitalRead(right_tentacle_long[i]);
     rtl_new = rtl_new | (rtl << i);
     
@@ -146,6 +145,8 @@ void checkTentacles() {
     rts_val = rts_new;
     Serial.print("Ready to play clip ");
     Serial.println(rts_val);
+    delay(100);
+    sendHaptics(200 + (200*rts_val));
   }
 
   // RTL: select vocal effects
@@ -156,6 +157,7 @@ void checkTentacles() {
     transmit((String) "PV" + (char) (rtl_val + 65));
     delay(100);
     sendHaptics(200 + (200*rtl_val));
+    delay(200);
   }
 
   // left tentacle

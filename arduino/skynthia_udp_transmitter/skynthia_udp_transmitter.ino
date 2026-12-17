@@ -29,7 +29,7 @@ void setup() {
 void loop() {
   if (millis() - ping_clock > 10000) {
     udp.beginPacket(udpAddress, udpPort);
-    udp.printf("GP");
+    udp.printf("GD");
     udp.endPacket();
     Serial.println("ping");
     ping_clock = millis();

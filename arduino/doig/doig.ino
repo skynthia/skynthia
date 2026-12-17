@@ -2,7 +2,7 @@
 #include <Wire.h>
 
 #define NUM_INPUTS 3
-#define DOIG_I2C_ADDR 0x69
+#define I2C_ADDR 0x69
 
 // inputs
 int fisting = 0;
@@ -53,21 +53,11 @@ void setup() {
   dyn_start = tempo_start = millis();
   
   randomSeed(analogRead(A15));
-  transmit("G0");
 }
 
 void loop() {
   checkInputs();
   doHaptics();
-}
-
-void transmit(String val) {
-  Wire.beginTransmission(DOIG_I2C_ADDR);
-  Wire.println(val);
-  uint8_t error = Wire.endTransmission(true);
-  Serial.print("error in endTransmission:");
-  Serial.println(error);
-  ping_clock = millis();
 }
 
 void checkInputs() {
@@ -127,7 +117,7 @@ void checkInputs() {
       Serial.print(": ");
       Serial.println(binary_value);
       //Serial.println(input_counts[i]);
-      inputHaptic(count, input_pin_count[i], i);
+      inputHaptic(count + 1, input_pin_count[i], i);
       input_counts[i] = count;
       sendToServer(i, binary_value);
     }
@@ -135,22 +125,6 @@ void checkInputs() {
 
   checkDyn();
   checkTempo();
-}
-
-void sendToServer(int which, int val) {
-  char input_name = input_names[which];
-  if (which == 0) {
-    // formerly known as root_voice, now vibe
-    if (val > 7) {
-      input_name = 'F';
-    }
-    val = val & 7;
-  }
-
-  Serial1.write('D');
-  Serial1.write(input_name);
-  Serial1.write(val + 65); // val max is 15
-  Serial1.write('\n');
 }
 
 void checkDyn() {
@@ -208,10 +182,39 @@ double calculateTempo() {
   return tempo_sum / 4.0;
 }
 
+void sendToServer(int which, int val) {
+  char input_name = input_names[which];
+  if (which == 0) {
+    // formerly known as root_voice, now vibe
+    if (val > 7) {
+      input_name = 'F';
+    }
+    val = val & 7;
+  }
+  
+  Wire.beginTransmission(I2C_ADDR);
+  Wire.write('D');
+  Wire.write(input_name);
+  Wire.write(val + 65); // val max is 15
+  Wire.write('\n');
+  uint8_t error = Wire.endTransmission(true);
+  if (error) {
+    Serial.print("error in endTransmission: ");
+    Serial.println(error);
+  }
+}
+
 void sendTempoToServer(float tempo) {
   int tempo_int = round(tempo);
-  Serial1.write('D');
-  Serial1.write('T');
-  Serial1.print(String(tempo_int));
-  Serial1.write('\n');
+
+  Wire.beginTransmission(I2C_ADDR);
+  Wire.write('D');
+  Wire.write('T');
+  Wire.print(String(tempo_int)); // val max is 15
+  Wire.write('\n');
+  uint8_t error = Wire.endTransmission(true);
+  if (error) {
+    Serial.print("error in endTransmission: ");
+    Serial.println(error);
+  }
 }
